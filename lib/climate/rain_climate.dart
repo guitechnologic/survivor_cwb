@@ -7,10 +7,9 @@ import '../obstacle.dart';
 import '../player.dart';
 
 class RainObstacle extends Obstacle {
-  RainObstacle() {
+  RainObstacle() : super(customSpeed: 240) {
     final rand = Random();
-
-    final height = rand.nextDouble() * 60 + 60;
+    final height = 90.0;
     final yPos = rand.nextDouble() * 350 + 40;
 
     add(_RainBlock(yPos, height));
@@ -23,7 +22,7 @@ class _RainBlock extends RectangleComponent
       : super(
           position: Vector2.zero(),
           size: Vector2(Obstacle.columnWidth, h),
-          paint: Paint()..color = Colors.grey.shade700,
+          paint: Paint()..color = Colors.grey,
         ) {
     this.y = y;
   }

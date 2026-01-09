@@ -9,45 +9,41 @@ import '../player.dart';
 class SunObstacle extends Obstacle {
   SunObstacle() {
     final rand = Random();
-    final blockHeight = rand.nextDouble() * 40 + 60;
-    final yPos = rand.nextDouble() * 300 + 80;
 
-    add(_SunZone(0, yPos));
+    final blockHeight = rand.nextDouble() * 160 + 60;
+    final yPos = rand.nextDouble() * (420 - blockHeight) + 40;
+
+    add(_SunZone());
     add(_SunBlock(yPos, blockHeight));
-    add(_SunZone(yPos + blockHeight, 600));
   }
 }
 
 class _SunZone extends RectangleComponent
-    with CollisionCallbacks {
-  _SunZone(double y, double height)
+    with CollisionCallbacks, HasGameRef {
+  _SunZone()
       : super(
-          position: Vector2.zero(),
-          size: Vector2(Obstacle.columnWidth, height),
+          size: Vector2(Obstacle.columnWidth, 0),
           paint: Paint()
-            ..color = Colors.orange.withOpacity(0.18),
-        ) {
-    this.y = y;
-  }
+            ..color = Colors.orange.withOpacity(0.25),
+        );
 
   @override
   Future<void> onLoad() async {
+    size.y = gameRef.size.y;
     add(RectangleHitbox(isSolid: false));
   }
 
   @override
-  void onCollisionStart(
-      Set<Vector2> _, PositionComponent other) {
+  void onCollisionStart(Set<Vector2> _, PositionComponent other) {
     if (other is Player) {
       other.applySun();
     }
   }
 
   @override
-  void onCollisionEnd(
-      PositionComponent other) {
+  void onCollisionEnd(PositionComponent other) {
     if (other is Player) {
-      other.clearEffects();
+      other.clearSun();
     }
   }
 }
@@ -56,12 +52,10 @@ class _SunBlock extends RectangleComponent
     with CollisionCallbacks {
   _SunBlock(double y, double h)
       : super(
-          position: Vector2.zero(),
+          position: Vector2(0, y),
           size: Vector2(Obstacle.columnWidth, h),
-          paint: Paint()..color = Colors.orange,
-        ) {
-    this.y = y;
-  }
+          paint: Paint()..color = Colors.deepOrange,
+        );
 
   @override
   Future<void> onLoad() async {
@@ -69,8 +63,7 @@ class _SunBlock extends RectangleComponent
   }
 
   @override
-  void onCollision(
-      Set<Vector2> _, PositionComponent other) {
+  void onCollision(Set<Vector2> _, PositionComponent other) {
     if (other is Player) {
       other.die();
     }

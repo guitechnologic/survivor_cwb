@@ -9,45 +9,41 @@ import '../player.dart';
 class WindObstacle extends Obstacle {
   WindObstacle() {
     final rand = Random();
-    final blockHeight = rand.nextDouble() * 40 + 60;
-    final yPos = rand.nextDouble() * 300 + 80;
 
-    add(_WindZone(0, yPos));
+    final blockHeight = rand.nextDouble() * 160 + 60;
+    final yPos = rand.nextDouble() * (420 - blockHeight) + 40;
+
+    add(_WindZone());
     add(_WindBlock(yPos, blockHeight));
-    add(_WindZone(yPos + blockHeight, 600));
   }
 }
 
 class _WindZone extends RectangleComponent
-    with CollisionCallbacks {
-  _WindZone(double y, double height)
+    with CollisionCallbacks, HasGameRef {
+  _WindZone()
       : super(
-          position: Vector2.zero(),
-          size: Vector2(Obstacle.columnWidth, height),
+          size: Vector2(Obstacle.columnWidth, 0),
           paint: Paint()
-            ..color = Colors.blue.withOpacity(0.18),
-        ) {
-    this.y = y;
-  }
+            ..color = Colors.blue.withOpacity(0.25),
+        );
 
   @override
   Future<void> onLoad() async {
+    size.y = gameRef.size.y;
     add(RectangleHitbox(isSolid: false));
   }
 
   @override
-  void onCollisionStart(
-      Set<Vector2> _, PositionComponent other) {
+  void onCollisionStart(Set<Vector2> _, PositionComponent other) {
     if (other is Player) {
-      other.applyWind(180);
+      other.applyWind(260);
     }
   }
 
   @override
-  void onCollisionEnd(
-      PositionComponent other) {
+  void onCollisionEnd(PositionComponent other) {
     if (other is Player) {
-      other.clearEffects();
+      other.clearWind();
     }
   }
 }
@@ -56,12 +52,10 @@ class _WindBlock extends RectangleComponent
     with CollisionCallbacks {
   _WindBlock(double y, double h)
       : super(
-          position: Vector2.zero(),
+          position: Vector2(0, y),
           size: Vector2(Obstacle.columnWidth, h),
-          paint: Paint()..color = Colors.blue,
-        ) {
-    this.y = y;
-  }
+          paint: Paint()..color = Colors.blueAccent,
+        );
 
   @override
   Future<void> onLoad() async {
@@ -69,8 +63,7 @@ class _WindBlock extends RectangleComponent
   }
 
   @override
-  void onCollision(
-      Set<Vector2> _, PositionComponent other) {
+  void onCollision(Set<Vector2> _, PositionComponent other) {
     if (other is Player) {
       other.die();
     }
