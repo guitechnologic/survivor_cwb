@@ -18,13 +18,15 @@ class WindObstacle extends Obstacle {
   }
 }
 
+/// 🌬 ZONA DE VENTO — apenas empurra
 class _WindZone extends RectangleComponent
     with CollisionCallbacks, HasGameRef {
   _WindZone()
       : super(
           size: Vector2(Obstacle.columnWidth, 0),
           paint: Paint()
-            ..color = Colors.blue.withOpacity(0.25),
+            ..color =
+                const Color.fromARGB(255, 179, 182, 184).withOpacity(0.25),
         );
 
   @override
@@ -36,7 +38,7 @@ class _WindZone extends RectangleComponent
   @override
   void onCollisionStart(Set<Vector2> _, PositionComponent other) {
     if (other is Player) {
-      other.applyWind(260);
+      other.applyWind(340);
     }
   }
 
@@ -48,24 +50,35 @@ class _WindZone extends RectangleComponent
   }
 }
 
-class _WindBlock extends RectangleComponent
-    with CollisionCallbacks {
+/// ☠ BLOCO MORTAL DO VENTO
+class _WindBlock extends RectangleComponent with CollisionCallbacks {
   _WindBlock(double y, double h)
       : super(
           position: Vector2(0, y),
           size: Vector2(Obstacle.columnWidth, h),
-          paint: Paint()..color = Colors.blueAccent,
+          paint: Paint()..color = const Color.fromARGB(255, 80, 86, 91),
         );
 
   @override
   Future<void> onLoad() async {
     add(RectangleHitbox());
+
+    add(
+      TextComponent(
+        text: '🌪️',
+        anchor: Anchor.center,
+        position: size / 2,
+        textRenderer: TextPaint(
+          style: const TextStyle(fontSize: 32),
+        ),
+      ),
+    );
   }
 
   @override
   void onCollision(Set<Vector2> _, PositionComponent other) {
     if (other is Player) {
-      other.die();
+      other.die(DeathCause.obstacle); // ✅ correto
     }
   }
 }

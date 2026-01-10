@@ -6,25 +6,25 @@ import 'package:flutter/material.dart';
 
 import 'survivor_game.dart';
 
-class Player extends CircleComponent
-    with CollisionCallbacks, HasGameRef<SurvivorGame> {
-  // 🎮 FÍSICA BASE
-  static const double baseRadius = 18;
-  static const double jumpForce = -360;
-  static const double baseGravity = 900;
+enum DeathCause { obstacle, outOfBounds }
 
-  // 📍 POSIÇÃO BASE (linha segura)
+class Player extends SpriteComponent
+    with CollisionCallbacks, HasGameRef<SurvivorGame> {
+  // 🎮 CONFIG MOBILE-FIRST
+  static const double gravityBase = 900;
+  static const double jumpForce = -460;
   static const double baseX = 120;
 
-  // 🧠 ESTADO
-  double velocityY = 0;
-  double gravity = baseGravity;
+  Vector2 velocity = Vector2.zero();
+  double gravity = gravityBase;
+
   bool isAlive = true;
+  DeathCause? deathCause;
 
   // 🌞 SOL
   bool sunActive = false;
 
-  // 🌬️ VENTO
+  // 🌬 VENTO
   bool windActive = false;
   double windForce = 0;
 
@@ -33,67 +33,81 @@ class Player extends CircleComponent
 
   Player()
       : super(
-          radius: baseRadius,
-          paint: Paint()..color = Colors.white,
+          anchor: Anchor.center,
           priority: 10,
         );
 
+  // 🚀 LOAD
   @override
   Future<void> onLoad() async {
     await super.onLoad();
 
-    add(CircleHitbox());
+    sprite = await Sprite.load('player/capybara.png');
+
+    size = Vector2.all(80);
     anchor = Anchor.center;
-    position = Vector2(baseX, gameRef.size.y / 2);
+
+    // ☠ ZONA INTERNA DE MORTE (corpo real da capivara)
+    add(
+      RectangleHitbox(
+        size: Vector2(
+          size.x * 0.60, // largura real do corpo
+          size.y * 0.42, // altura real do corpo
+        ),
+        position: Vector2(
+          size.x * 0.20, // centraliza horizontalmente
+          size.y * 0.30, // ignora cabeça e patas
+        ),
+      )..collisionType = CollisionType.active,
+    );
   }
 
   // 🔄 RESET TOTAL
   void reset(Vector2 gameSize) {
     isAlive = true;
+    deathCause = null;
 
-    velocityY = 0;
-    gravity = baseGravity;
+    velocity.setZero();
+    gravity = gravityBase;
 
     sunActive = false;
     windActive = false;
     windForce = 0;
 
-    paint.color = Colors.white;
     colorPulseTime = 0;
+    angle = 0;
+    opacity = 1;
 
     position = Vector2(baseX, gameSize.y / 2);
   }
 
-  // 🕹️ INPUT
+  // 🕹 INPUT
   void jump() {
     if (!isAlive) return;
 
-    // 🌬️ SE ESTIVER NO VENTO → SOLTA COM ARCO NATURAL
     if (windActive) {
       clearWind();
-
-      // impulso suave + salto normal
-      velocityY = jumpForce * 0.75;
+      velocity.y = jumpForce * 0.8;
       return;
     }
 
-    velocityY = jumpForce;
+    velocity.y = jumpForce;
   }
 
-  // 🌞 SOL — aumenta peso
+  // 🌞 SOL
   void applySun() {
     if (sunActive) return;
     sunActive = true;
-    gravity = baseGravity * 1.8;
+    gravity = gravityBase * 1.8;
   }
 
   void clearSun() {
     if (!sunActive) return;
     sunActive = false;
-    gravity = baseGravity;
+    gravity = gravityBase;
   }
 
-  // 🌬️ VENTO — puxa para esquerda
+  // 🌬 VENTO
   void applyWind(double force) {
     windActive = true;
     windForce = force;
@@ -104,11 +118,14 @@ class Player extends CircleComponent
     windForce = 0;
   }
 
-  // ☠️ MORTE
-  void die() {
+  // ☠ MORTE
+  void die(DeathCause cause) {
     if (!isAlive) return;
+
     isAlive = false;
-    gameRef.endGame();
+    deathCause = cause;
+
+    gameRef.onPlayerDeath(deathCause!);
   }
 
   @override
@@ -116,52 +133,50 @@ class Player extends CircleComponent
     super.update(dt);
     if (!isAlive) return;
 
-    // 🌬️ VENTO — arrasta para esquerda
+    // 🌬 VENTO
     if (windActive) {
       x -= windForce * dt;
-
-      // limite da tela
-      if (x < radius) {
-        x = radius;
-      }
     } else {
-      // retorno suave à linha base
       x += (baseX - x) * 4 * dt;
     }
 
-    // ⬇️ GRAVIDADE
-    velocityY += gravity * dt;
-    y += velocityY * dt;
+    // ⬇ GRAVIDADE
+    velocity.y += gravity * dt;
+    y += velocity.y * dt;
 
     // ⛔ TETO
-    if (y - radius < 0) {
-      y = radius;
-      velocityY = 0;
+    if (y - size.y / 2 < 0) {
+      y = size.y / 2;
+      velocity.y = 0;
     }
 
-    // ☠️ CAIU DA TELA
-    if (y - radius > gameRef.size.y) {
-      die();
+    // ☠ CAIU DA TELA
+    if (y - size.y / 2 > gameRef.size.y) {
+      die(DeathCause.outOfBounds);
     }
 
-    // 🎨 FEEDBACK VISUAL
+    // ☠ SAIU TOTALMENTE À ESQUERDA
+    if (x + size.x / 2 < 0) {
+      die(DeathCause.outOfBounds);
+    }
+
     _updateVisualEffect(dt);
   }
 
-  // 🎨 EFEITOS VISUAIS (pulsação suave)
+  // 🎨 FEEDBACK VISUAL
   void _updateVisualEffect(double dt) {
     colorPulseTime += dt * 6;
 
     if (sunActive) {
       final t = (sin(colorPulseTime) + 1) / 2;
-      paint.color =
-          Color.lerp(Colors.white, Colors.orange, t)!;
+      paint = Paint()
+        ..color = Color.lerp(Colors.white, Colors.orange, t)!;
     } else if (windActive) {
       final t = (sin(colorPulseTime) + 1) / 2;
-      paint.color =
-          Color.lerp(Colors.white, Colors.lightBlueAccent, t)!;
+      paint = Paint()
+        ..color = Color.lerp(Colors.white, Colors.lightBlueAccent, t)!;
     } else {
-      paint.color = Colors.white;
+      paint = Paint()..color = Colors.white;
     }
   }
 }

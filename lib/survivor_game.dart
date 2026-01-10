@@ -12,7 +12,7 @@ import 'climate/sun_obstacle.dart';
 import 'climate/wind_obstacle.dart';
 import 'climate/rain_climate.dart';
 
-enum GameState { menu, playing }
+enum GameState { menu, playing, gameOver }
 
 class ScoreEntry {
   final String name;
@@ -25,18 +25,19 @@ class SurvivorGame extends FlameGame
   // 🎮 CORE
   late final Player player;
   late TextComponent timeText;
+  TextComponent? gameOverText;
 
   final Random random = Random();
   GameState state = GameState.menu;
 
-  // ⏱️ TEMPO
+  // ⏱ TEMPO
   double timeAccumulator = 0;
   int elapsedSeconds = 0;
 
-  // 🚧 SPAWN POR DISTÂNCIA
+  // 🚧 SPAWN
   double nextSpawnDistance = 0;
 
-  // 🎚️ DIFICULDADE DINÂMICA
+  // 🎚 DIFICULDADE
   double currentObstacleSpeed = 120;
   double spawnRate = 220;
   double nextDifficultyChange = 0;
@@ -49,31 +50,17 @@ class SurvivorGame extends FlameGame
   Future<void> onLoad() async {
     await super.onLoad();
 
-    // 🌆 BACKGROUND
     add(
       CuritibaBackground(
-        assets: [
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-          'background/cwb.png',
-        ],
+        assets: List.filled(10, 'background/cwb.png'),
         speed: 25,
         opacity: 0.18,
       )..priority = -100,
     );
 
-    // 👤 PLAYER — criado UMA ÚNICA VEZ
     player = Player();
     add(player);
 
-    // ⏱️ HUD
     timeText = TextComponent(
       text: '0 s',
       position: Vector2(12, 12),
@@ -93,27 +80,24 @@ class SurvivorGame extends FlameGame
     pauseEngine();
   }
 
-  // ▶️ START GAME
+  // ▶ START
   void startGame(String name) {
     currentPlayerName = name;
 
     overlays.remove('menu');
     state = GameState.playing;
 
-    // ⏱️ RESET TEMPO
     elapsedSeconds = 0;
     timeAccumulator = 0;
     timeText.text = '0 s';
 
-    // 🚧 LIMPA OBSTÁCULOS
-    children.whereType<Obstacle>().forEach((o) {
-      o.removeFromParent();
-    });
+    // limpa obstáculos e texto anterior
+    children.whereType<Obstacle>().forEach((o) => o.removeFromParent());
+    gameOverText?.removeFromParent();
+    gameOverText = null;
 
-    // 👤 RESET PLAYER (SEM RECRIAR)
     player.reset(size);
 
-    // 🎚️ RESET DIFICULDADE
     currentObstacleSpeed = 120;
     spawnRate = 220;
     nextSpawnDistance = spawnRate;
@@ -122,28 +106,46 @@ class SurvivorGame extends FlameGame
     resumeEngine();
   }
 
-  // ☠️ GAME OVER
-  void endGame() {
+  /// ☠ PLAYER MORREU → congela tudo
+  void onPlayerDeath(DeathCause cause) {
     if (state != GameState.playing) return;
 
     ranking.add(ScoreEntry(currentPlayerName, elapsedSeconds));
     ranking.sort((a, b) => b.time.compareTo(a.time));
 
-    // 🚧 LIMPA OBSTÁCULOS
-    children.whereType<Obstacle>().forEach((o) {
-      o.removeFromParent();
-    });
+    state = GameState.gameOver;
 
-    state = GameState.menu;
-    overlays.add('menu');
-    pauseEngine();
+    gameOverText = TextComponent(
+      text: 'THE END',
+      anchor: Anchor.center,
+      position: size / 2,
+      priority: 200,
+      textRenderer: TextPaint(
+        style: const TextStyle(
+          fontSize: 48,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace', // depois pode trocar por pixel font
+          color: Colors.redAccent,
+        ),
+      ),
+    );
+
+    add(gameOverText!);
+
+    // ⏳ pequeno delay para garantir render antes do freeze
+    Future.delayed(const Duration(milliseconds: 50), () {
+      pauseEngine();
+    });
   }
 
-  // 🖱️ INPUT
   @override
   void onTapDown(TapDownEvent event) {
     if (state == GameState.playing) {
       player.jump();
+    } else if (state == GameState.gameOver) {
+      gameOverText?.removeFromParent();
+      overlays.add('menu');
+      state = GameState.menu;
     }
   }
 
@@ -152,7 +154,6 @@ class SurvivorGame extends FlameGame
     if (state != GameState.playing) return;
     super.update(dt);
 
-    // ⏱️ CONTADOR
     timeAccumulator += dt;
     if (timeAccumulator >= 1) {
       elapsedSeconds++;
@@ -160,10 +161,8 @@ class SurvivorGame extends FlameGame
       timeText.text = '$elapsedSeconds s';
     }
 
-    // 🎚️ DIFICULDADE
     _updateDifficulty(dt);
 
-    // 🚧 SPAWN POR DISTÂNCIA
     nextSpawnDistance -= currentObstacleSpeed * dt;
     if (nextSpawnDistance <= 0) {
       _spawnObstacle();
@@ -172,7 +171,6 @@ class SurvivorGame extends FlameGame
     }
   }
 
-  // 🎮 SISTEMA DE DIFICULDADE
   void _updateDifficulty(double dt) {
     nextDifficultyChange -= dt;
 
@@ -194,7 +192,6 @@ class SurvivorGame extends FlameGame
     }
   }
 
-  // 🚧 SPAWN DE OBSTÁCULOS
   void _spawnObstacle() {
     final type = random.nextInt(3);
     late Obstacle obstacle;
@@ -215,7 +212,6 @@ class SurvivorGame extends FlameGame
     add(obstacle);
   }
 
-  // 🎲 UTIL
   double randomDouble(double min, double max) {
     return min + random.nextDouble() * (max - min);
   }
