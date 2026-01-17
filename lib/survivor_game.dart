@@ -14,12 +14,6 @@ import 'climate/rain_climate.dart';
 
 enum GameState { menu, playing, gameOver }
 
-class ScoreEntry {
-  final String name;
-  final int time;
-  ScoreEntry(this.name, this.time);
-}
-
 class SurvivorGame extends FlameGame
     with TapCallbacks, HasCollisionDetection {
   // 🎮 CORE
@@ -39,12 +33,12 @@ class SurvivorGame extends FlameGame
 
   // 🎚 DIFICULDADE
   double currentObstacleSpeed = 120;
-  double spawnRate = 220;
+  double spawnRate = 260;
   double nextDifficultyChange = 0;
 
-  // 🏆 RANKING
-  String currentPlayerName = '';
-  final List<ScoreEntry> ranking = [];
+  // 🏆 SCORE
+  int? bestScore;
+  int? lastScore;
 
   @override
   Future<void> onLoad() async {
@@ -80,10 +74,8 @@ class SurvivorGame extends FlameGame
     pauseEngine();
   }
 
-  // ▶ START
-  void startGame(String name) {
-    currentPlayerName = name;
-
+  // ▶ START GAME
+  void startGame() {
     overlays.remove('menu');
     state = GameState.playing;
 
@@ -91,7 +83,6 @@ class SurvivorGame extends FlameGame
     timeAccumulator = 0;
     timeText.text = '0 s';
 
-    // limpa obstáculos e texto anterior
     children.whereType<Obstacle>().forEach((o) => o.removeFromParent());
     gameOverText?.removeFromParent();
     gameOverText = null;
@@ -100,18 +91,20 @@ class SurvivorGame extends FlameGame
 
     currentObstacleSpeed = 120;
     spawnRate = 220;
-    nextSpawnDistance = spawnRate;
+    nextSpawnDistance = 0;
     nextDifficultyChange = 2 + random.nextDouble() * 3;
 
     resumeEngine();
   }
 
-  /// ☠ PLAYER MORREU → congela tudo
+  /// ☠ PLAYER MORREU
   void onPlayerDeath(DeathCause cause) {
     if (state != GameState.playing) return;
 
-    ranking.add(ScoreEntry(currentPlayerName, elapsedSeconds));
-    ranking.sort((a, b) => b.time.compareTo(a.time));
+    lastScore = elapsedSeconds;
+    if (bestScore == null || elapsedSeconds > bestScore!) {
+      bestScore = elapsedSeconds;
+    }
 
     state = GameState.gameOver;
 
@@ -124,18 +117,14 @@ class SurvivorGame extends FlameGame
         style: const TextStyle(
           fontSize: 48,
           fontWeight: FontWeight.bold,
-          fontFamily: 'monospace', // depois pode trocar por pixel font
+          fontFamily: 'monospace',
           color: Colors.redAccent,
         ),
       ),
     );
 
     add(gameOverText!);
-
-    // ⏳ pequeno delay para garantir render antes do freeze
-    Future.delayed(const Duration(milliseconds: 50), () {
-      pauseEngine();
-    });
+    pauseEngine();
   }
 
   @override

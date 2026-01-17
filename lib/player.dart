@@ -55,7 +55,7 @@ class Player extends SpriteComponent
           size.y * 0.42, // altura real do corpo
         ),
         position: Vector2(
-          size.x * 0.20, // centraliza horizontalmente
+          size.x * 0.10, // centraliza horizontalmente
           size.y * 0.30, // ignora cabeça e patas
         ),
       )..collisionType = CollisionType.active,
@@ -98,7 +98,7 @@ class Player extends SpriteComponent
   void applySun() {
     if (sunActive) return;
     sunActive = true;
-    gravity = gravityBase * 1.8;
+    gravity = gravityBase * 2.8;
   }
 
   void clearSun() {
@@ -107,7 +107,7 @@ class Player extends SpriteComponent
     gravity = gravityBase;
   }
 
-  // 🌬 VENTO
+  // 🌪️ VENTO
   void applyWind(double force) {
     windActive = true;
     windForce = force;
