@@ -46,10 +46,18 @@ class SurvivorGame extends FlameGame
 
     add(
       CuritibaBackground(
-        assets: List.filled(10, 'background/cwb.png'),
-        speed: 25,
-        opacity: 0.18,
+        assets: [
+          'background/curitiba2.png',
+          'background/cjm.png',
+          'background/zero42.png',
+          'background/curitiba2.png',
+          'background/zero42.png',
+          'background/cjm.png',
+        ],
+        speed: 120, // mais rápido, bom pra ads
+        opacity: 1.0, // publicidade NÃO deve ser transparente
       )..priority = -100,
+
     );
 
     player = Player();
