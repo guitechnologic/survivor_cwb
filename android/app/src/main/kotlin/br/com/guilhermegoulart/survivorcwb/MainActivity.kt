@@ -1,4 +1,4 @@
-package com.example.survivor_cwb
+package br.com.guilhermegoulart.survivorcwb
 
 import io.flutter.embedding.android.FlutterActivity
 

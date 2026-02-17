@@ -2,8 +2,10 @@ name: survivor_cwb
 description: Survivor CWB game
 publish_to: 'none'
 
+version: 1.0.0+1
+
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -13,6 +15,7 @@ dependencies:
 
 flutter:
   uses-material-design: true
+
   assets:
     - assets/images/background/
     - assets/images/player/capybara.png
@@ -22,5 +25,7 @@ dev_dependencies:
 
 flutter_icons:
   android: true
-  ios: true
+  ios: false
   image_path: assets/images/player/capybara.png
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/images/player/capybara.png
