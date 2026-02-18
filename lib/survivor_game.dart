@@ -48,11 +48,11 @@ class SurvivorGame extends FlameGame
       CuritibaBackground(
         assets: [
           'background/curitiba2.png',
-          'background/cjm.png',
-          'background/zero42.png',
           'background/curitiba2.png',
-          'background/zero42.png',
-          'background/cjm.png',
+          'background/curitiba2.png',
+          'background/curitiba2.png',
+          'background/curitiba2.png',
+          'background/curitiba2.png',
         ],
         speed: 120, // mais rápido, bom pra ads
         opacity: 1.0, // publicidade NÃO deve ser transparente
